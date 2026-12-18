@@ -5,6 +5,7 @@ on:
     paths:
       - '.github/workflows/german-audio.yml'
       - 'static/content.js'
+      - 'static/app.js'
 permissions:
   contents: write
 jobs:
@@ -42,6 +43,31 @@ jobs:
                   target=folder/(l['id']+'.mp3')
                   if not target.exists():
                       await edge_tts.Communicate(l['de'],'de-DE-KatjaNeural',rate='-15%').save(str(target))
+              app=pathlib.Path('static/app.js').read_text()
+              verbs=json.loads(re.search(r'const verbBank=(\[.*?\]);',app,re.S).group(1))
+              texts=set()
+              for v in d['vocab']:
+                  texts.update(v.get(k,'') for k in ('word','example','plural','past','perfect','combo'))
+              for v in verbs:
+                  texts.add(v['v'][0])
+                  if v.get('example'): texts.add(v['example'][0])
+              for l in d['lessons']:
+                  texts.add(l.get('example',''))
+              for t in sorted(texts):
+                  t=t.strip()
+                  if not t or t=='—': continue
+                  h=2166136261
+                  for b in t.encode('utf-8'): h=((h^b)*16777619)&0xffffffff
+                  target=folder/('text-%08x.mp3'%h)
+                  if target.exists(): continue
+                  for attempt in range(3):
+                      try:
+                          await edge_tts.Communicate(t,'de-DE-KatjaNeural',rate='-10%').save(str(target))
+                          break
+                      except Exception:
+                          target.unlink(missing_ok=True)
+                          if attempt==2: print('Audio failed:',t)
+                          await asyncio.sleep(2)
           asyncio.run(main())
           PY
       - run: |
