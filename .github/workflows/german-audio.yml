@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - '.github/workflows/german-audio.yml'
+      - 'static/content.js'
 permissions:
   contents: write
 jobs:
@@ -27,6 +28,7 @@ jobs:
           folder.mkdir(exist_ok=True)
           async def main():
               for l in d['lessons']:
+                  if (folder/(l['id']+'.mp3')).exists(): continue
                   t=re.sub(r'(?m)^[AB]:\s*','',l['dialogue'])
                   await edge_tts.Communicate(t,'de-DE-KatjaNeural',rate='-10%').save(str(folder/(l['id']+'.mp3')))
           asyncio.run(main())
@@ -35,6 +37,7 @@ jobs:
           git config user.name 'Deutschzeit audio'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add static/audio
+          git diff --cached --quiet && exit 0
           git commit -m 'Add German neural dialogue recordings'
           git pull --rebase origin main
           git push
