@@ -31,6 +31,11 @@ jobs:
                   if (folder/(l['id']+'.mp3')).exists(): continue
                   t=re.sub(r'(?m)^[AB]:\s*','',l['dialogue'])
                   await edge_tts.Communicate(t,'de-DE-KatjaNeural',rate='-10%').save(str(folder/(l['id']+'.mp3')))
+              for l in d.get('listenings', []):
+                  target=folder/(l['id']+'.mp3')
+                  if target.exists(): continue
+                  rate='-15%' if l['level'].startswith('A1') else '-5%' if l['level'].startswith('A2') else '+0%'
+                  await edge_tts.Communicate(l['de'],'de-DE-KatjaNeural',rate=rate).save(str(target))
           asyncio.run(main())
           PY
       - run: |
