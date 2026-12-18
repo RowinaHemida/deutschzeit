@@ -6,6 +6,9 @@ on:
       - '.github/workflows/german-audio.yml'
       - 'static/content.js'
       - 'static/app.js'
+concurrency:
+  group: deutschzeit-german-audio-main
+  cancel-in-progress: false
 permissions:
   contents: write
 jobs:
@@ -76,5 +79,9 @@ jobs:
           git add static/audio
           git diff --cached --quiet && exit 0
           git commit -m 'Add German neural dialogue recordings'
-          git pull --rebase origin main
-          git push
+          for attempt in 1 2 3 4 5; do
+            git pull --rebase -X ours origin main
+            if git push origin HEAD:main; then exit 0; fi
+            sleep 5
+          done
+          exit 1
