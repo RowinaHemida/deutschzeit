@@ -1,0 +1,58 @@
+name: Vocabulary 3D visuals
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/visuals.yml'
+      - 'static/content.js'
+permissions:
+  contents: write
+concurrency:
+  group: vocabulary-visuals
+  cancel-in-progress: false
+jobs:
+  visuals:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install emoji requests
+      - run: |
+          python - <<'PY'
+          import json, pathlib, requests, emoji, re, concurrent.futures
+          raw=pathlib.Path('static/content.js').read_text()
+          d=json.loads(raw[raw.index('{'):raw.rindex('}')+1])
+          folder=pathlib.Path('static/visuals')
+          folder.mkdir(exist_ok=True)
+          root='https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/'
+          tree=requests.get('https://api.github.com/repos/microsoft/fluentui-emoji/git/trees/main?recursive=1',timeout=60)
+          tree.raise_for_status()
+          paths=[x['path'] for x in tree.json()['tree'] if '/3D/' in x['path'] and x['path'].endswith('.png')]
+          norm=lambda x:re.sub('[^a-z0-9]','',x.lower())
+          index={}
+          for p in paths:
+              index.setdefault(norm(p.split('/')[1]),p)
+          aliases={'redapple':'redapple','cat':'cat','person':'person','familymanwomangirl':'family','manofficeworker':'manofficeworker','womanofficeworker':'womanofficeworker'}
+          def fetch(p):
+              key='-'.join(format(ord(c),'x') for c in p if ord(c)!=65039)
+              target=folder/(key+'.png')
+              if target.exists(): return
+              name=norm(emoji.demojize(p).strip(':'))
+              path=index.get(aliases.get(name,name))
+              if not path: return
+              response=requests.get(root+requests.utils.quote(path),timeout=30)
+              if response.ok and response.content.startswith(b'\x89PNG'): target.write_bytes(response.content)
+          with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
+              list(pool.map(fetch,{v['picture'] for v in d['vocab'] if v.get('picture')}))
+          license=requests.get(root+'LICENSE',timeout=30)
+          license.raise_for_status()
+          (folder/'LICENSE.txt').write_text(license.text)
+          print('Local 3D assets:',len(list(folder.glob('*.png'))))
+          PY
+      - run: |
+          git config user.name 'Deutschzeit visuals'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add static/visuals
+          git diff --cached --quiet && exit 0
+          git commit -m 'Add licensed Fluent 3D vocabulary assets'
+          git pull --rebase origin main
+          git push
