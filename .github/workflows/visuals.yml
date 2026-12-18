@@ -5,6 +5,7 @@ on:
     paths:
       - '.github/workflows/visuals.yml'
       - 'static/content.js'
+      - 'static/app.js'
 permissions:
   contents: write
 concurrency:
@@ -42,7 +43,10 @@ jobs:
               response=requests.get(root+requests.utils.quote(path),timeout=30)
               if response.ok and response.content.startswith(b'\x89PNG'): target.write_bytes(response.content)
           with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
-              list(pool.map(fetch,{v['picture'] for v in d['vocab'] if v.get('picture')}))
+              app=pathlib.Path('static/app.js').read_text()
+              match=re.search(r'const a1VisualScenes=(\{.*?\});',app)
+              extra={p for row in json.loads(match.group(1)).values() for p in row} if match else set()
+              list(pool.map(fetch,{v['picture'] for v in d['vocab'] if v.get('picture')} | extra))
           license=requests.get(root+'LICENSE',timeout=30)
           license.raise_for_status()
           (folder/'LICENSE.txt').write_text(license.text)
