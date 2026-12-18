@@ -9,3 +9,5 @@
 
 /* V28 personal learning dashboard */
 .resume-layout{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:16px}.resume-card{padding:clamp(20px,4vw,36px)}.resume-card>.primary{align-self:flex-start;min-width:180px}.goal-number{font-size:36px;font-weight:750}.goal-number small{font-size:16px;font-weight:400}.roadmap-groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.roadmap-unit{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid var(--line)}.roadmap-unit p{margin:4px 0 0}.profile-card{max-width:760px}.profile-avatar{width:56px;height:56px;display:grid;place-items:center;border-radius:50%;background:#d8f4e9;color:#12685d;font-size:24px;font-weight:700}.profile-details{margin-top:16px;padding:12px 0}.profile-details summary{cursor:pointer;font-weight:600;margin-bottom:12px}@media(max-width:760px){.resume-layout,.roadmap-groups{grid-template-columns:1fr}.resume-card>.primary{width:100%}}
+
+.chapter-detail{grid-column:1/-1;min-width:0}.chapter-detail textarea{width:100%;min-height:120px}.chapter-detail .skill-grid{margin-bottom:12px}
