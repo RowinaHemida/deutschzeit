@@ -36,6 +36,12 @@ jobs:
                   if target.exists(): continue
                   rate='-15%' if l['level'].startswith('A1') else '-5%' if l['level'].startswith('A2') else '+0%'
                   await edge_tts.Communicate(l['de'],'de-DE-KatjaNeural',rate=rate).save(str(target))
+              for c in d.get('chapters', []):
+                  l=c.get('expansion', {}).get('listening')
+                  if not l: continue
+                  target=folder/(l['id']+'.mp3')
+                  if not target.exists():
+                      await edge_tts.Communicate(l['de'],'de-DE-KatjaNeural',rate='-15%').save(str(target))
           asyncio.run(main())
           PY
       - run: |
